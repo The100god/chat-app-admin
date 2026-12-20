@@ -414,22 +414,8 @@ export const authenticatedFetch = async (
   if (res.status === 401) {
     // Stored token was rejected by backend - immediately clear it
     removeStoredToken();
-
-    // Attempt automatic re-login once
-    try {
-      const newToken = await adminApi.ensureAuth();
-      if (newToken) {
-        res = await fetch(url, {
-          ...options,
-          headers: {
-            ...getHeaders(),
-            ...(options.headers || {}),
-          },
-          credentials: "include",
-        });
-      }
-    } catch (err) {
-      console.warn("Auto re-authentication retry failed:", err);
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+      window.location.href = "/login";
     }
   }
 
@@ -477,22 +463,12 @@ export const adminApi = {
   },
 
   async getDashboardStats(): Promise<DashboardStats> {
-    try {
-      const res = await authenticatedFetch("/api/admin/dashboard/stats");
-      const data = await res.json();
-      if (res.ok && data.stats) return data.stats;
-    } catch {
-      // Fallback
+    const res = await authenticatedFetch("/api/admin/dashboard/stats");
+    const data = await res.json();
+    if (!res.ok || !data.stats) {
+      throw new Error(data.message || "Failed to fetch dashboard stats");
     }
-    return {
-      totalUsers: 3,
-      totalMessages: 9,
-      totalGroups: 1,
-      activeSockets: 1,
-      serverUptimeSeconds: 14200,
-      memoryUsageMB: 78,
-      dbConnected: true,
-    };
+    return data.stats;
   },
 
   async getAllConfigs(): Promise<Record<string, any>> {
@@ -545,6 +521,7 @@ export const adminApi = {
         feature_voice_notes: { name: "Voice Messages", enabled: true, platform: "all", description: "Audio recording and playback" },
         feature_media_sharing: { name: "Media & Attachments", enabled: true, platform: "all", description: "Images, videos, and files" },
         feature_together_hub: { name: "Together Hub", enabled: true, platform: "all", description: "Shared activities & games" },
+        feature_game_point_locks: { name: "Game Point Locks", enabled: true, platform: "all", description: "Lock/unlock games based on pair points. Turn off to unlock all games without points." },
         feature_animated_bg: { name: "Animated Background", enabled: true, platform: "all", description: "Floating emojis & custom text background" },
         feature_app_lock: { name: "App Lock PIN", enabled: true, platform: "mobile", description: "Mobile security PIN and biometric lock" },
         feature_calls_audio: { name: "Audio Calling", enabled: true, platform: "all", description: "Peer-to-peer WebRTC voice calls" },
@@ -585,41 +562,21 @@ export const adminApi = {
   },
 
   async getUsers(page = 1, search = ""): Promise<{ users: any[]; pagination: any }> {
-    try {
-      const res = await authenticatedFetch(`/api/admin/users?page=${page}&search=${encodeURIComponent(search)}`);
-      const data = await res.json();
-      if (res.ok) return data;
-    } catch {
-      // fallback
+    const res = await authenticatedFetch(`/api/admin/users?page=${page}&search=${encodeURIComponent(search)}`);
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || "Failed to fetch users");
     }
-    return {
-      users: [
-        { _id: "u1", username: "saurabh", email: "thesaurabhgoyal@gmail.com", isVerified: true, createdAt: new Date().toISOString() },
-        { _id: "u2", username: "alex_dev", email: "alex@example.com", isVerified: true, createdAt: new Date().toISOString() },
-        { _id: "u3", username: "priya_s", email: "priya@example.com", isVerified: false, createdAt: new Date().toISOString() },
-      ],
-      pagination: { page: 1, limit: 20, total: 3, totalPages: 1 },
-    };
+    return data;
   },
 
   async getAuditLogs(): Promise<any[]> {
-    try {
-      const res = await authenticatedFetch("/api/admin/audit-logs");
-      const data = await res.json();
-      if (res.ok && data.logs) return data.logs;
-    } catch {
-      // fallback
+    const res = await authenticatedFetch("/api/admin/audit-logs");
+    const data = await res.json();
+    if (!res.ok || !data.logs) {
+      throw new Error(data.message || "Failed to fetch audit logs");
     }
-    return [
-      {
-        _id: "log1",
-        adminEmail: "saurabhgoyal8055@gmail.com",
-        action: "UPDATE_CONFIG_THEMES",
-        category: "themes",
-        details: { summary: "Updated Aurora accent color" },
-        createdAt: new Date().toISOString(),
-      },
-    ];
+    return data.logs;
   },
 
   async changeSuperAdminPassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }> {
@@ -700,6 +657,14 @@ export const adminApi = {
     query.append("format", format);
 
     const res = await authenticatedFetch(`/api/admin/activity/export?${query.toString()}`);
+    if (!res.ok) {
+      let errMsg = "Failed to export activity logs";
+      try {
+        const errData = await res.json();
+        errMsg = errData.message || errMsg;
+      } catch { }
+      throw new Error(errMsg);
+    }
     if (format === "csv") {
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
@@ -952,5 +917,159 @@ export const adminApi = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to fetch pairs and users");
     return data.data;
+  },
+
+  // Card Games & Point Management
+  async getCardGames(): Promise<any[]> {
+    const res = await authenticatedFetch("/api/admin/card-games");
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to fetch card games");
+    return data.games || [];
+  },
+
+  async saveCardGameDraft(gameKey: string, payload: any): Promise<any> {
+    const res = await authenticatedFetch(`/api/admin/card-games/${gameKey}/draft`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error((data.errors && data.errors.join(" ")) || data.message || "Failed to save draft");
+    return data;
+  },
+
+  async validateCardGame(gameKey: string, payload?: any): Promise<any> {
+    const res = await authenticatedFetch(`/api/admin/card-games/${gameKey}/validate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Validation failed");
+    return data;
+  },
+
+  async publishCardGame(gameKey: string, changelog: string): Promise<any> {
+    const res = await authenticatedFetch(`/api/admin/card-games/${gameKey}/publish`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ changelog }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error((data.errors && data.errors.join(" ")) || data.message || "Failed to publish");
+    return data;
+  },
+
+  async getCardGameVersions(gameKey: string): Promise<any[]> {
+    const res = await authenticatedFetch(`/api/admin/card-games/${gameKey}/versions`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to load versions");
+    return data.versions || [];
+  },
+
+  async rollbackCardGameVersion(gameKey: string, version: number): Promise<any> {
+    const res = await authenticatedFetch(`/api/admin/card-games/${gameKey}/rollback/${version}`, {
+      method: "POST",
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Rollback failed");
+    return data;
+  },
+
+  async getCardPointsLedger(params?: { page?: number; pairId?: string; gameKey?: string; rewardType?: string }): Promise<any> {
+    const q = new URLSearchParams();
+    if (params?.page) q.set("page", String(params.page));
+    if (params?.pairId) q.set("pairId", params.pairId);
+    if (params?.gameKey) q.set("gameKey", params.gameKey);
+    if (params?.rewardType) q.set("rewardType", params.rewardType);
+    const res = await authenticatedFetch(`/api/admin/card-games/points/ledger?${q.toString()}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to load ledger");
+    return data;
+  },
+
+  async getCardPointsPairs(): Promise<any[]> {
+    const res = await authenticatedFetch("/api/admin/card-games/points/pairs");
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to load pairs");
+    return data.pairs || [];
+  },
+
+  async adjustCardPoints(payload: { pairId: string; userId: string; gameKey?: string; points: number; reason: string }): Promise<any> {
+    const res = await authenticatedFetch("/api/admin/card-games/points/adjust", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to adjust points");
+    return data;
+  },
+
+  async getCardMatches(params?: { status?: string; search?: string; page?: number }): Promise<any> {
+    const q = new URLSearchParams();
+    if (params?.status) q.set("status", params.status);
+    if (params?.search) q.set("search", params.search);
+    if (params?.page) q.set("page", String(params.page));
+    const res = await authenticatedFetch(`/api/admin/card-games/matches?${q.toString()}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to load matches");
+    return data;
+  },
+
+  async invalidateCardMatch(matchId: string, reason: string): Promise<any> {
+    const res = await authenticatedFetch(`/api/admin/card-games/matches/${matchId}/invalidate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to invalidate match");
+    return data;
+  },
+
+  // Unified Point Management (All Games Combined & Individual)
+  async getPointsOverview(gameKey = "all"): Promise<any> {
+    const res = await authenticatedFetch(`/api/admin/points/overview?gameKey=${encodeURIComponent(gameKey)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to load points overview");
+    return data;
+  },
+
+  async getUnifiedPointsLedger(params?: {
+    gameKey?: string;
+    pairId?: string;
+    userId?: string;
+    type?: string;
+    page?: number;
+  }): Promise<any> {
+    const q = new URLSearchParams();
+    if (params?.gameKey) q.set("gameKey", params.gameKey);
+    if (params?.pairId) q.set("pairId", params.pairId);
+    if (params?.userId) q.set("userId", params.userId);
+    if (params?.type) q.set("type", params.type);
+    if (params?.page) q.set("page", String(params.page));
+    const res = await authenticatedFetch(`/api/admin/points/ledger?${q.toString()}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to load unified ledger");
+    return data;
+  },
+
+  async adjustUnifiedPoints(payload: {
+    targetType: "pair" | "user";
+    pairId?: string;
+    userId?: string;
+    gameKey: string;
+    points: number;
+    reason: string;
+  }): Promise<any> {
+    const res = await authenticatedFetch("/api/admin/points/adjust", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Failed to adjust points");
+    return data;
   },
 };

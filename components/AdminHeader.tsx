@@ -26,14 +26,8 @@ export default function AdminHeader({ title, subtitle, onRefresh }: AdminHeaderP
         if (res.admin) setAdmin(res.admin);
       })
       .catch(() => {
-        // Fallback default admin state for dev inspection
-        setAdmin({
-          id: "dev-admin",
-          username: "superadmin",
-          email: "admin@chugli.app",
-          role: "super_admin",
-          permissions: ["all"],
-        });
+        setAdmin(null);
+        router.replace("/login");
       });
 
     // Check backend health
