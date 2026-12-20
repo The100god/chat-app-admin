@@ -279,6 +279,7 @@ export default function AppearancePage() {
       </div>
 
       {/* Theme Selector Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         {[
           { id: "light", name: "Clean Light", icon: Sun, color: "text-amber-400" },
@@ -302,6 +303,24 @@ export default function AppearancePage() {
             </button>
           );
         })}
+      </div>
+
+      {themesConfig && (
+        <button
+          type="button"
+          onClick={() => setThemesConfig({ ...themesConfig, activeDefault: selectedThemeId })}
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium transition-all border ${
+            themesConfig.activeDefault === selectedThemeId
+              ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+              : "bg-white/[0.04] text-zinc-300 border-white/[0.08] hover:bg-white/[0.08]"
+          }`}
+        >
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          <span>
+            {themesConfig.activeDefault === selectedThemeId ? "Default Theme" : "Set as Default"}
+          </span>
+        </button>
+      )}
       </div>
 
       {/* Main Studio: Color Tokens & Live Preview */}
@@ -337,7 +356,8 @@ export default function AppearancePage() {
                 { label: "Primary Accent", key: "primary" },
                 { label: "Secondary / Surface", key: "secondary" },
                 { label: "Accent Highlight", key: "accent" },
-                { label: "Muted Text", key: "muted" },
+                { label: "Muted Surface", key: "muted" },
+                { label: "Muted Text", key: "mutedText" },
                 { label: "Card Background", key: "card" },
                 { label: "Border Color", key: "border" },
                 { label: "Sent Bubble Background", key: "bubbleSent" },
@@ -412,7 +432,7 @@ export default function AppearancePage() {
                   </div>
                   <div>
                     <h4 className="text-sm font-bold leading-tight">Chugli Chat</h4>
-                    <p className="text-[11px]" style={{ color: currentTheme.muted }}>
+                    <p className="text-[11px]" style={{ color: currentTheme.mutedText || currentTheme.muted }}>
                       Online • Dual-Platform Sync
                     </p>
                   </div>

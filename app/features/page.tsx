@@ -203,6 +203,27 @@ export default function FeaturesPage() {
                   </button>
                 </div>
               </div>
+
+              {/* Optional custom message (used for maintenance banner or disabled feature notice) */}
+              {isMaintenance && (
+                <div className="mt-3">
+                  <label className="block text-[11px] text-zinc-400 mb-1">
+                    Maintenance Message
+                  </label>
+                  <input
+                    type="text"
+                    value={item.message || ""}
+                    onChange={(e) =>
+                      setFeatures({
+                        ...features,
+                        [key]: { ...item, message: e.target.value },
+                      })
+                    }
+                    placeholder="Chugli is undergoing scheduled maintenance."
+                    className="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-amber-500/20 text-xs text-white outline-none focus:border-amber-400"
+                  />
+                </div>
+              )}
             </div>
           );
         })}

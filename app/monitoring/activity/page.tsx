@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useTransition } from "react";
+import { useSearchParams } from "next/navigation";
 import AdminLayout from "@/components/AdminLayout";
 import {
   adminApi,
@@ -57,13 +58,15 @@ export default function UserActivityPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  // Filters state
+  // Filters state (initialize search from ?search= query param if present)
+  const searchParams = useSearchParams();
+  const initialSearch = searchParams.get("search") || "";
   const [platformFilter, setPlatformFilter] = useState<"all" | "web" | "mobile" | "unknown">("all");
   const [outcomeFilter, setOutcomeFilter] = useState<"all" | "success" | "failure">("all");
   const [transportFilter, setTransportFilter] = useState<"all" | "http" | "socket">("all");
   const [methodFilter, setMethodFilter] = useState<string>("all");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
 
   // Auto-refresh interval (in seconds, 0 = disabled, default = 0 / Off)
   const [refreshInterval, setRefreshInterval] = useState<number>(0);

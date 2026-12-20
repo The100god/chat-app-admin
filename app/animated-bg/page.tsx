@@ -243,6 +243,43 @@ export default function AnimatedBgPage() {
                 />
               </div>
 
+              {/* Theme Opacity Controls */}
+              <div className="pt-3 border-t border-white/[0.06] space-y-3">
+                <span className="text-xs font-medium text-zinc-300 block">
+                  Theme Opacity Levels
+                </span>
+                {(["light", "dark", "aurora"] as const).map((mode) => {
+                  const val = config.themeOpacity?.[mode] ?? 0.25;
+                  return (
+                    <div key={mode}>
+                      <div className="flex justify-between text-[11px] mb-1">
+                        <span className="capitalize text-zinc-400">{mode}</span>
+                        <span className="font-mono text-pink-400">{Math.round(val * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0.05"
+                        max="0.8"
+                        step="0.05"
+                        value={val}
+                        onChange={(e) =>
+                          setConfig({
+                            ...config,
+                            themeOpacity: {
+                              light: config.themeOpacity?.light ?? 0.25,
+                              dark: config.themeOpacity?.dark ?? 0.25,
+                              aurora: config.themeOpacity?.aurora ?? 0.3,
+                              [mode]: Number(e.target.value),
+                            },
+                          })
+                        }
+                        className="w-full accent-pink-500 bg-zinc-800 rounded-lg cursor-pointer"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+
               {/* Custom Text Max Length */}
               <div>
                 <div className="flex justify-between text-xs mb-1.5">

@@ -351,22 +351,6 @@ export default function GamificationPage() {
 
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
-            onClick={openAdjustModal}
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-white/10 transition-colors flex items-center gap-1.5"
-          >
-            <Zap className="w-3.5 h-3.5 text-amber-400" />
-            Adjust Points
-          </button>
-
-          <button
-            onClick={() => openLedgerModal(1)}
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-white/10 transition-colors flex items-center gap-1.5"
-          >
-            <FileText className="w-3.5 h-3.5 text-cyan-400" />
-            Points Ledger
-          </button>
-
-          <button
             onClick={openVersionsModal}
             className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-white/10 transition-colors flex items-center gap-1.5"
           >
@@ -833,7 +817,8 @@ export default function GamificationPage() {
               </div>
             </div>
 
-            {/* Courtyard Interactive Arena Preview & Obstacles Editor (for Pakdam Pakdai or Tag mode) */}
+            {/* Courtyard Interactive Arena Preview & Obstacles Editor — Pakdam Pakdai (catchpartner) ONLY */}
+            {activeGame.gameId === "catchpartner" && (
             <div className="mt-6 pt-6 border-t border-white/10">
               <div className="flex items-center justify-between mb-4">
                 <div>
@@ -929,8 +914,9 @@ export default function GamificationPage() {
                             type="text"
                             value={obs.type || "wall"}
                             onChange={(e) => {
-                              const newObs = [...(activeLevelConfig.courtyardLayout?.obstacles || [])];
-                              newObs[idx].type = e.target.value;
+                              const newObs = (activeLevelConfig.courtyardLayout?.obstacles || []).map((item, i) =>
+                                i === idx ? { ...item, type: e.target.value } : item
+                              );
                               updateActiveLevel((l) => ({
                                 ...l,
                                 courtyardLayout: { ...l.courtyardLayout, obstacles: newObs },
@@ -944,8 +930,9 @@ export default function GamificationPage() {
                             type="number"
                             value={obs.x}
                             onChange={(e) => {
-                              const newObs = [...(activeLevelConfig.courtyardLayout?.obstacles || [])];
-                              newObs[idx].x = Number(e.target.value);
+                              const newObs = (activeLevelConfig.courtyardLayout?.obstacles || []).map((item, i) =>
+                                i === idx ? { ...item, x: Number(e.target.value) } : item
+                              );
                               updateActiveLevel((l) => ({
                                 ...l,
                                 courtyardLayout: { ...l.courtyardLayout, obstacles: newObs },
@@ -959,8 +946,9 @@ export default function GamificationPage() {
                             type="number"
                             value={obs.y}
                             onChange={(e) => {
-                              const newObs = [...(activeLevelConfig.courtyardLayout?.obstacles || [])];
-                              newObs[idx].y = Number(e.target.value);
+                              const newObs = (activeLevelConfig.courtyardLayout?.obstacles || []).map((item, i) =>
+                                i === idx ? { ...item, y: Number(e.target.value) } : item
+                              );
                               updateActiveLevel((l) => ({
                                 ...l,
                                 courtyardLayout: { ...l.courtyardLayout, obstacles: newObs },
@@ -974,8 +962,9 @@ export default function GamificationPage() {
                             type="number"
                             value={obs.w}
                             onChange={(e) => {
-                              const newObs = [...(activeLevelConfig.courtyardLayout?.obstacles || [])];
-                              newObs[idx].w = Number(e.target.value);
+                              const newObs = (activeLevelConfig.courtyardLayout?.obstacles || []).map((item, i) =>
+                                i === idx ? { ...item, w: Number(e.target.value) } : item
+                              );
                               updateActiveLevel((l) => ({
                                 ...l,
                                 courtyardLayout: { ...l.courtyardLayout, obstacles: newObs },
@@ -989,8 +978,9 @@ export default function GamificationPage() {
                             type="number"
                             value={obs.h}
                             onChange={(e) => {
-                              const newObs = [...(activeLevelConfig.courtyardLayout?.obstacles || [])];
-                              newObs[idx].h = Number(e.target.value);
+                              const newObs = (activeLevelConfig.courtyardLayout?.obstacles || []).map((item, i) =>
+                                i === idx ? { ...item, h: Number(e.target.value) } : item
+                              );
                               updateActiveLevel((l) => ({
                                 ...l,
                                 courtyardLayout: { ...l.courtyardLayout, obstacles: newObs },
@@ -1013,6 +1003,7 @@ export default function GamificationPage() {
                 </table>
               </div>
             </div>
+            )}
           </div>
         </div>
       )}
