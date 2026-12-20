@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useTransition } from "react";
+import React, { Suspense, useState, useEffect, useCallback, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import AdminLayout from "@/components/AdminLayout";
 import {
@@ -38,7 +38,7 @@ import {
 } from "lucide-react";
 import ActionDropdown from "@/components/ActionDropdown";
 
-export default function UserActivityPage() {
+function UserActivityContent() {
   const [activities, setActivities] = useState<UserApiActivityItem[]>([]);
   const [stats, setStats] = useState<ActivityStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1323,5 +1323,21 @@ export default function UserActivityPage() {
         </div>
       )}
     </AdminLayout>
+  );
+}
+
+export default function UserActivityPage() {
+  return (
+    <Suspense
+      fallback={
+        <AdminLayout title="User Activity">
+          <div className="flex items-center justify-center min-h-[60vh] text-sm text-[var(--muted-foreground)]">
+            Loading activity monitor...
+          </div>
+        </AdminLayout>
+      }
+    >
+      <UserActivityContent />
+    </Suspense>
   );
 }
