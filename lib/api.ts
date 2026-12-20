@@ -1,19 +1,23 @@
 // lib/api.ts
 
 export const getBackendUrl = (): string => {
+  const envUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.trim().replace(/\/+$/, "");
   if (typeof window !== "undefined") {
     const host = window.location.hostname;
-    // If accessed via LAN IP or non-localhost, always route to that host on port 5001
-    if (host && host !== "localhost" && host !== "127.0.0.1") {
-      return `http://${host}:5001`;
-    }
-    const envUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-    if (envUrl && !envUrl.includes("172.22.176.1") && envUrl !== "http://localhost:5001") {
+    const isLanIp =
+      /^(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(host);
+
+    // Always use NEXT_PUBLIC_BACKEND_URL in production (e.g. Netlify) or when configured
+    if (envUrl && !envUrl.includes("172.22.176.1") && !(isLanIp && envUrl.includes("localhost"))) {
       return envUrl;
     }
-    return "http://localhost:5001";
+    // Only rewrite to port 5001 when accessed via a local LAN IP
+    if (isLanIp) {
+      return `http://${host}:5001`;
+    }
+    return envUrl || "http://localhost:5001";
   }
-  return process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5001";
+  return envUrl || "http://localhost:5001";
 };
 
 const API_BASE = {
